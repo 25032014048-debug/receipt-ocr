@@ -1,0 +1,7 @@
+locust==2.48.0
+pillow
+requests
+pandas
+matplotlib
+mlflow==2.22.5
+sqlalchemy==2.0.59

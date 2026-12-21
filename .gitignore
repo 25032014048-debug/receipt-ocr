@@ -1,0 +1,13 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.env
+docker/.env
+*.db
+experiments/samples/
+experiments/results/
+model/data/*
+!model/data/*.dvc
+model/results/
+mlruns/

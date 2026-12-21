@@ -1,0 +1,10 @@
+stages:
+  evaluate_local:
+    cmd: python model/evaluate.py --dataset local --root model/data/local --engine paddle --out model/results/paddle_local.json
+    deps:
+      - model/evaluate.py
+      - model/metrics.py
+      - app/backend-api/receipt_parser.py
+      - model/data/local
+    outs:
+      - model/results/paddle_local.json

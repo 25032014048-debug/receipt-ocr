@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: mlflow-config, namespace: receipt-ocr }
+data:
+  MLFLOW_BACKEND_STORE_URI: "sqlite:////mlflow/mlflow.db"
+  MLFLOW_ARTIFACTS_DESTINATION: "/mlflow/artifacts"
+  MLFLOW_SERVE_ARTIFACTS: "true"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: mlflow-data, namespace: receipt-ocr }
+spec: { accessModes: [ReadWriteOnce], resources: { requests: { storage: 2Gi } } }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: mlflow, namespace: receipt-ocr, labels: { app: mlflow } }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector: { matchLabels: { app: mlflow } }
+  template:
+    metadata: { labels: { app: mlflow } }
+    spec:
+      securityContext: { runAsUser: 10001, runAsNonRoot: true, fsGroup: 10001 }
+      containers:
+        - name: mlflow
+          image: __REGISTRY__/receipt-ocr-mlflow:__TAG__
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 5000 }]
+          envFrom: [{ configMapRef: { name: mlflow-config } }]
+          volumeMounts: [{ name: data, mountPath: /mlflow }]
+          readinessProbe: { httpGet: { path: /health, port: 5000 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /health, port: 5000 }, periodSeconds: 10, failureThreshold: 6, initialDelaySeconds: 20 }
+          resources: { requests: { cpu: 50m, memory: 256Mi }, limits: { cpu: 500m, memory: 768Mi } }
+      volumes: [{ name: data, persistentVolumeClaim: { claimName: mlflow-data } }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: mlflow, namespace: receipt-ocr }
+spec: { selector: { app: mlflow }, ports: [{ port: 5000, targetPort: 5000 }] }

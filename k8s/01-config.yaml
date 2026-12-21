@@ -1,0 +1,11 @@
+# Secret TIDAK disimpan di repo: dibuat oleh `make secrets` (lihat Makefile). Contoh bentuk ada di examples/secret.example.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: app-config, namespace: receipt-ocr }
+data:
+  OCR_URL: "http://ocr-service:8001"
+  MAX_SIDE: "1600"
+  LOW_CONF: "0.85"
+  OCR_CONCURRENCY: "1"
+  OCR_CPU_THREADS: "2"
+  OCR_ENGINE: "paddle"

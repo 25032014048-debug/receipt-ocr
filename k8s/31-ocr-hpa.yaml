@@ -1,0 +1,13 @@
+# HPA ocr-service (CPU). Butuh metrics-server (`minikube addons enable metrics-server`) dan CPU requests terisi.
+# Dipisah supaya uji skenario bisa mematikan/menyalakan HPA tanpa menyentuh Deployment.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata: { name: ocr-service, namespace: receipt-ocr }
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: ocr-service }
+  minReplicas: 1
+  maxReplicas: 4
+  metrics: [{ type: Resource, resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } } }]
+  behavior:
+    scaleUp: { stabilizationWindowSeconds: 0, policies: [{ type: Pods, value: 2, periodSeconds: 30 }] }
+    scaleDown: { stabilizationWindowSeconds: 120 }

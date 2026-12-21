@@ -1,0 +1,7 @@
+**/node_modules
+**/dist
+.git
+experiments
+model/data
+**/__pycache__
+**/tests

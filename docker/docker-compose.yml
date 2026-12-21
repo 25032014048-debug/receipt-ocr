@@ -1,0 +1,83 @@
+name: receipt-ocr
+services:
+  frontend:
+    build: { context: .., dockerfile: docker/frontend.Dockerfile }
+    image: ${REGISTRY:-local}/receipt-ocr-frontend:${TAG:-dev}
+    ports: ["8080:8080"]
+    depends_on: [backend-api, grafana]
+    restart: unless-stopped
+
+  backend-api:
+    build: { context: .., dockerfile: docker/backend-api.Dockerfile }
+    image: ${REGISTRY:-local}/receipt-ocr-backend-api:${TAG:-dev}
+    environment:
+      OCR_URL: http://ocr-service:8001
+      DATABASE_URL: postgresql+psycopg2://receipt:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di docker/.env}@postgres:5432/receipt
+    depends_on:
+      postgres: { condition: service_healthy }
+      ocr-service: { condition: service_started }
+    restart: unless-stopped
+
+  ocr-service:
+    platform: linux/amd64
+    build:
+      context: ..
+      dockerfile: docker/ocr-service.Dockerfile
+      args:
+        OCR_ENGINE: ${OCR_ENGINE:-stub}
+    image: ${REGISTRY:-local}/receipt-ocr-ocr-service:${TAG:-dev}
+    environment:
+      OCR_ENGINE: ${OCR_ENGINE:-stub}
+      OCR_CPU_THREADS: ${OCR_CPU_THREADS:-4}
+    cpus: ${OCR_CPUS:-2}
+    mem_limit: ${OCR_MEM:-2g}
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+    
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: receipt
+      POSTGRES_DB: receipt
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di docker/.env}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U receipt -d receipt"], interval: 5s, timeout: 3s, retries: 10 }
+    restart: unless-stopped
+
+  mlflow:
+    build: { context: .., dockerfile: docker/mlflow.Dockerfile }
+    image: ${REGISTRY:-local}/receipt-ocr-mlflow:${TAG:-dev}
+    ports: ["5000:5000"]
+    volumes: ["mlflow-data:/mlflow"]
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    volumes: ["./prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?isi GRAFANA_ADMIN_PASSWORD di docker/.env}
+      GF_SERVER_ROOT_URL: "%(protocol)s://%(domain)s/grafana/"
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+    volumes:
+      - ./grafana/datasource.yaml:/etc/grafana/provisioning/datasources/datasource.yaml:ro
+      - ./grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/dashboards.yaml:ro
+      - ./grafana/receipt-ocr.json:/var/lib/grafana/dashboards/receipt-ocr.json:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    volumes: ["/:/rootfs:ro", "/var/run:/var/run:ro", "/sys:/sys:ro", "/var/lib/docker/:/var/lib/docker:ro"]
+    restart: unless-stopped
+
+volumes: { pgdata: {}, mlflow-data: {} }

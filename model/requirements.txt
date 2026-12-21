@@ -1,0 +1,9 @@
+# Untuk evaluasi lokal (di luar container). Pilih engine yang dibutuhkan.
+numpy<2
+pillow
+requests
+mlflow==2.22.5
+sqlalchemy==2.0.59
+paddlepaddle==2.6.2
+paddleocr==2.7.3
+# pembanding (opsional): easyocr==1.7.2

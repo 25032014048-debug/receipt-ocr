@@ -1,0 +1,28 @@
+# CI/CD bersifat OPSIONAL menurut UAS. Menguji unit lalu membangun dan mendorong image ke GHCR pada push ke main.
+name: ci
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read, packages: write }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install pytest fastapi pillow httpx sqlalchemy==2.0.59 prometheus-client python-multipart
+      - run: python -m pytest -q app/backend-api/tests model/tests
+  images:
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy: { matrix: { service: [frontend, backend-api, ocr-service, mlflow] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/${{ matrix.service }}.Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/receipt-ocr-${{ matrix.service }}:ppocrv4-latin-${{ github.sha }}

@@ -1,0 +1,29 @@
+# requests/limits di bawah adalah NILAI SEMENTARA. Ganti dengan hasil profiling (experiments/profile.py -> scenarios.json, skenario "right").
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: ocr-service, namespace: receipt-ocr, labels: { app: ocr-service } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: ocr-service } }
+  template:
+    metadata:
+      labels: { app: ocr-service }
+      annotations: { prometheus.io/scrape: "true", prometheus.io/port: "8001", prometheus.io/path: /metrics }
+    spec:
+      securityContext: { runAsUser: 10001, runAsNonRoot: true }
+      containers:
+        - name: ocr-service
+          image: __REGISTRY__/receipt-ocr-ocr-service:__TAG__
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8001 }]
+          envFrom: [{ configMapRef: { name: app-config } }]
+          startupProbe: { httpGet: { path: /readyz, port: 8001 }, periodSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /readyz, port: 8001 }, periodSeconds: 5, timeoutSeconds: 5 }
+          # liveness longgar agar pod yang sedang di-throttle tidak dibunuh probe (membuat data eksperimen bias)
+          livenessProbe: { httpGet: { path: /healthz, port: 8001 }, periodSeconds: 10, timeoutSeconds: 5, failureThreshold: 6 }
+          resources: { requests: { cpu: 500m, memory: 1Gi }, limits: { cpu: "2", memory: 2Gi } }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: ocr-service, namespace: receipt-ocr }
+spec: { selector: { app: ocr-service }, ports: [{ port: 8001, targetPort: 8001 }] }
