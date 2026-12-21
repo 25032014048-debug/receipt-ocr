@@ -27,6 +27,19 @@ pip install pillow && make smoke     # smoke test
 ```
 Tanpa model (uji alur saja): `OCR_ENGINE=stub` di `docker/.env` (keluaran OCR contoh).
 
+## Pakai UI Streamlit dengan OCR lokal (tanpa hosting berbayar)
+Streamlit Community Cloud hanya meng-host UI; ia tidak bisa mengakses Docker di komputer Anda melalui `localhost`. Untuk memakai OCR Paddle tanpa biaya hosting, jalankan Compose di komputer yang sama dengan Streamlit:
+
+```bash
+cp docker/.env.example docker/.env   # isi password lokal, set OCR_ENGINE=paddle
+make up                              # tunggu ocr-service siap
+source .venv/bin/activate
+pip install -r requirements.txt
+BACKEND_API_URL=http://localhost:8080 streamlit run app.py --server.port 8502
+```
+
+Buka `http://localhost:8502`. `localhost:8080` adalah frontend Docker yang meneruskan request ke backend API. URL ini hanya berlaku di komputer Anda; jangan masukkan ke Secrets Streamlit Cloud. Untuk UI publik dengan OCR, backend Paddle dan database juga harus di-host pada server yang menyediakan CPU/RAM cukup.
+
 ## Deploy UI ke Streamlit Community Cloud
 UI Streamlit ada di `app.py`. Deploy repository ini ke [share.streamlit.io](https://share.streamlit.io), pilih branch dan file utama `app.py`; dependency dibaca dari `requirements.txt` di root.
 

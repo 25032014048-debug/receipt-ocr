@@ -134,9 +134,9 @@ with st.sidebar:
     if BACKEND_URL:
         try:
             api_request("/healthz")
-            st.success("Backend tersambung", icon="●")
+            st.success("Backend tersambung")
         except requests.RequestException:
-            st.error("Backend tidak merespons", icon="●")
+            st.error("Backend tidak merespons")
         except RuntimeError as error:
             st.error(str(error))
     else:
