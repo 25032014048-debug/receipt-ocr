@@ -35,7 +35,9 @@ cp docker/.env.example docker/.env   # isi password lokal, set OCR_ENGINE=paddle
 make up                              # tunggu ocr-service siap
 source .venv/bin/activate
 pip install -r requirements.txt
-BACKEND_API_URL=http://localhost:8080 streamlit run app.py --server.port 8502
+set -lx BACKEND_API_URL http://localhost:8080
+set -lx BACKEND_API_TOKEN (grep '^API_TOKEN=' docker/.env | cut -d= -f2-)
+streamlit run app.py --server.port 8502
 ```
 
 Buka `http://localhost:8502`. `localhost:8080` adalah frontend Docker yang meneruskan request ke backend API. URL ini hanya berlaku di komputer Anda; jangan masukkan ke Secrets Streamlit Cloud. Untuk UI publik dengan OCR, backend Paddle dan database juga harus di-host pada server yang menyediakan CPU/RAM cukup.
@@ -43,13 +45,22 @@ Buka `http://localhost:8502`. `localhost:8080` adalah frontend Docker yang mener
 ## Deploy UI ke Streamlit Community Cloud
 UI Streamlit ada di `app.py`. Deploy repository ini ke [share.streamlit.io](https://share.streamlit.io), pilih branch dan file utama `app.py`; dependency dibaca dari `requirements.txt` di root.
 
-Streamlit Cloud hanya menjalankan UI. Deploy backend API, OCR service, dan database lebih dulu ke host yang dapat diakses publik, lalu di **App settings → Secrets** tambahkan URL HTTPS backend:
+Streamlit Cloud hanya menjalankan UI. Untuk demo gratis, backend dapat tetap berjalan di komputer lokal dan dibuka sementara dengan Cloudflare Quick Tunnel. Quick Tunnel tidak butuh akun/domain, tetapi URL berubah setiap kali tunnel berhenti dan komputer harus tetap menyala. Backend dilindungi Bearer token; jangan bagikan token.
 
-```toml
-BACKEND_API_URL = "https://api-domain-anda"
+Pastikan `API_TOKEN` di `docker/.env` berisi nilai acak kuat (buat dengan `openssl rand -hex 32`), lalu rebuild API bila nilainya berubah. Jalankan tunnel:
+
+```bash
+cloudflared tunnel --no-autoupdate --url http://localhost:8080
 ```
 
-URL tersebut harus menuju backend-api (bukan ocr-service) karena API melakukan preprocessing gambar, parsing, dan penyimpanan. Jangan menaruh kredensial di URL atau source code. Untuk menjalankan UI lokal, gunakan `BACKEND_API_URL=http://localhost:8000 streamlit run app.py` saat backend lokal sudah aktif.
+Salin URL `https://....trycloudflare.com` dari terminal. Di **App settings → Secrets** Streamlit Cloud, isi kedua nilai berikut (pakai URL tunnel dan nilai `API_TOKEN` yang sama dengan `docker/.env`):
+
+```toml
+BACKEND_API_URL = "https://nama-tunnel.trycloudflare.com"
+BACKEND_API_TOKEN = "token-yang-sama-dengan-API_TOKEN"
+```
+
+URL tunnel diarahkan ke frontend Docker pada port 8080, yang meneruskan `/api` ke backend-api. Jangan menaruh token di URL atau source code. Jika tunnel berhenti/restart, salin URL baru ke Secrets dan restart app Streamlit. Untuk menjalankan UI lokal, atur `BACKEND_API_URL=http://localhost:8080` dan `BACKEND_API_TOKEN` ke nilai dari `docker/.env` sebelum `streamlit run app.py`.
 
 ## Kubernetes (minikube)
 ```bash

@@ -12,6 +12,7 @@ services:
     image: ${REGISTRY:-local}/receipt-ocr-backend-api:${TAG:-dev}
     environment:
       OCR_URL: http://ocr-service:8001
+      API_TOKEN: ${API_TOKEN:-}
       DATABASE_URL: postgresql+psycopg2://receipt:${POSTGRES_PASSWORD:?isi POSTGRES_PASSWORD di docker/.env}@postgres:5432/receipt
     depends_on:
       postgres: { condition: service_healthy }

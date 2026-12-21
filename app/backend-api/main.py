@@ -1,5 +1,5 @@
 """backend-api: menerima unggahan nota, memanggil ocr-service, mengekstrak field, menyimpan riwayat."""
-import csv, io, logging, os, time
+import csv, io, logging, os, secrets, time
 from contextlib import asynccontextmanager
 
 import httpx
@@ -20,6 +20,7 @@ MAX_SIDE = int(os.getenv("MAX_SIDE", "1600"))
 MAX_UPLOAD = int(os.getenv("MAX_UPLOAD_MB", "10")) * 1024 * 1024
 OCR_TIMEOUT = float(os.getenv("OCR_TIMEOUT", "60"))
 LOW_CONF = float(os.getenv("LOW_CONF", "0.85"))
+API_TOKEN = os.getenv("API_TOKEN", "")
 log = logging.getLogger("backend-api")
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
@@ -78,6 +79,16 @@ async def lifespan(app):
 
 app = FastAPI(title="receipt-ocr backend-api", lifespan=lifespan)
 SKIP_METRICS = {"/healthz", "/readyz", "/metrics"}
+
+
+@app.middleware("http")
+async def api_auth_mw(request: Request, call_next):
+    if API_TOKEN and request.url.path.startswith("/api/"):
+        supplied = request.headers.get("authorization", "")
+        expected = f"Bearer {API_TOKEN}"
+        if not secrets.compare_digest(supplied, expected):
+            return Response(status_code=401, content="Unauthorized")
+    return await call_next(request)
 
 
 @app.middleware("http")

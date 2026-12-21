@@ -23,7 +23,16 @@ def get_backend_url():
     return (configured or os.getenv("BACKEND_API_URL", "")).strip().rstrip("/")
 
 
+def get_backend_token():
+    try:
+        configured = st.secrets.get("BACKEND_API_TOKEN", "")
+    except Exception:
+        configured = ""
+    return configured or os.getenv("BACKEND_API_TOKEN", "")
+
+
 BACKEND_URL = get_backend_url()
+BACKEND_TOKEN = get_backend_token()
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 st.markdown(
@@ -72,7 +81,10 @@ st.markdown(
 def api_request(path, method="get", **kwargs):
     if not BACKEND_URL:
         raise RuntimeError("URL backend belum dikonfigurasi.")
-    response = requests.request(method, f"{BACKEND_URL}{path}", timeout=120, **kwargs)
+    headers = kwargs.pop("headers", {})
+    if BACKEND_TOKEN:
+        headers["Authorization"] = f"Bearer {BACKEND_TOKEN}"
+    response = requests.request(method, f"{BACKEND_URL}{path}", headers=headers, timeout=120, **kwargs)
     if not response.ok:
         try:
             message = response.json().get("detail", response.text)
