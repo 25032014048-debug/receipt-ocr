@@ -48,7 +48,7 @@ st.markdown(
     <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
     :root { --ink:#172a23; --leaf:#175b45; --lime:#d8f36a; --paper:#f6f5ee; --muted:#75817a; --line:#dce1d8; --coral:#df755e; }
-    .stApp { background-image:linear-gradient(rgba(246,245,238,.86),rgba(246,245,238,.94)),url('__BACKGROUND_IMAGE__'); background-size:cover; background-position:center; background-attachment:fixed; color:var(--ink); font-family:'DM Sans',sans-serif; }
+    .stApp { background:linear-gradient(rgba(246,245,238,.82),rgba(246,245,238,.92)); color:var(--ink); font-family:'DM Sans',sans-serif; }
     [data-testid="stMainBlockContainer"] { background:rgba(255,255,252,.92); border-radius:8px; padding:24px 28px 32px; margin-top:8px; box-shadow:0 12px 40px rgba(23,42,35,.08); }
     [data-testid="stHeader"] { background:transparent; }
     [data-testid="stSidebar"] { background:#e9ede4; border-right:1px solid var(--line); }
@@ -59,7 +59,7 @@ st.markdown(
     .brand-mark { width:42px; height:42px; display:grid; place-items:center; background:var(--leaf); color:var(--lime); font-size:22px; border-radius:12px 12px 12px 3px; }
     .brand-name { font-family:'Playfair Display',serif; font-size:20px; font-weight:700; line-height:1; color:var(--ink); }
     .brand-sub { margin-top:5px; font:10px 'DM Mono',monospace; text-transform:uppercase; letter-spacing:1px; color:var(--muted); }
-    .hero { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; padding:24px 0 25px; border-bottom:1px solid var(--line); margin-bottom:28px; }
+    .hero { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; min-height:220px; padding:24px 28px 24px; border:1px solid rgba(23,42,35,.18); border-radius:8px; margin:0 0 28px; background-image:linear-gradient(90deg, rgba(246,245,238,.98) 0%, rgba(246,245,238,.90) 48%, rgba(246,245,238,.20) 100%),url('__BACKGROUND_IMAGE__'); background-size:cover; background-position:center 58%; box-shadow:0 10px 30px rgba(23,42,35,.10); }
     .hero > div:first-child { flex:1; min-width:0; }
     .eyebrow { color:var(--leaf); font:11px 'DM Mono',monospace; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:12px; }
     .hero h1 { font:600 40px/1.05 'Playfair Display',Georgia,serif; letter-spacing:0; color:var(--ink); margin:0; }
