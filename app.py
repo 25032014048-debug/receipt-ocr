@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import os
 from datetime import date
@@ -35,12 +36,20 @@ BACKEND_URL = get_backend_url()
 BACKEND_TOKEN = get_backend_token()
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
+asset_path = os.path.join(os.path.dirname(__file__), "assets", "UMKM.jpeg")
+if os.path.exists(asset_path):
+    with open(asset_path, "rb") as image_file:
+        background_image = "data:image/jpeg;base64," + base64.b64encode(image_file.read()).decode("ascii")
+else:
+    background_image = ""
+
 st.markdown(
     """
     <style>
     @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
     :root { --ink:#172a23; --leaf:#175b45; --lime:#d8f36a; --paper:#f6f5ee; --muted:#75817a; --line:#dce1d8; --coral:#df755e; }
-    .stApp { background:var(--paper); color:var(--ink); font-family:'DM Sans',sans-serif; }
+    .stApp { background-image:linear-gradient(rgba(246,245,238,.86),rgba(246,245,238,.94)),url('__BACKGROUND_IMAGE__'); background-size:cover; background-position:center; background-attachment:fixed; color:var(--ink); font-family:'DM Sans',sans-serif; }
+    [data-testid="stMainBlockContainer"] { background:rgba(255,255,252,.92); border-radius:8px; padding:24px 28px 32px; margin-top:8px; box-shadow:0 12px 40px rgba(23,42,35,.08); }
     [data-testid="stHeader"] { background:transparent; }
     [data-testid="stSidebar"] { background:#e9ede4; border-right:1px solid var(--line); }
     [data-testid="stSidebar"] > div { padding-top:1.6rem; }
@@ -73,7 +82,7 @@ st.markdown(
     @media (max-width:900px) { .hero-stamp { display:none; } }
     @media (max-width:700px) { .hero { align-items:flex-start; } .hero h1 { font-size:34px; } .hero-stamp { display:none; } }
     </style>
-    """,
+    """.replace("__BACKGROUND_IMAGE__", background_image),
     unsafe_allow_html=True,
 )
 
